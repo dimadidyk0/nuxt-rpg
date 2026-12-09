@@ -9,15 +9,22 @@ const ratio = computed(() => {
 const themeSettings = computed(() => ({
   '--ratio': `${ratio.value * 100}%`
 }))
-
-console.log({ themeSettings: themeSettings.value })
 </script>
 
 <template>
-  <div class="health" :style="themeSettings">{{ health.current }}/{{ health.max }}</div>
+  <div class="root">
+    <div class="health" :style="themeSettings">{{ health.current }}/{{ health.max }}</div>
+
+    <HealthChange :value="health.current" />
+  </div>
 </template>
 
 <style scoped>
+.root {
+  position: relative;
+  display: flex;
+}
+
 .health {
   display: flex;
   justify-content: center;
