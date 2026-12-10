@@ -28,11 +28,19 @@ const menuList = [
 
 <template>
   <Teleport to="#teleports">
-    <div v-if="props.open" class="modal">
+    <div
+      v-if="props.open"
+      class="modal"
+    >
       <div class="header">
         <p class="title">Where should I go...</p>
 
-        <button class="pixel-borders pixel-borders--3 close" @click="emit('close')">❌</button>
+        <button
+          class="pixel-borders pixel-borders--3 close"
+          @click="emit('close')"
+        >
+          ❌
+        </button>
       </div>
 
       <nav class="menu">

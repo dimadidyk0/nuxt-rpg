@@ -6,9 +6,17 @@ const closeModal = () => (isOpen.value = false)
 
 <template>
   <div class="root">
-    <button class="button" @click="openModal">Map 📍</button>
+    <button
+      class="button"
+      @click="openModal"
+    >
+      Map 📍
+    </button>
 
-    <MapModal :open="isOpen" @close="closeModal" />
+    <MapModal
+      :open="isOpen"
+      @close="closeModal"
+    />
   </div>
 </template>
 

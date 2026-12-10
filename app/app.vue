@@ -21,6 +21,10 @@
       </footer>
     </div>
   </DamageEffect>
+
+  <ClientOnly>
+    <DeathScreen />
+  </ClientOnly>
 </template>
 
 <style scoped>

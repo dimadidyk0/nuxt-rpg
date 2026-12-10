@@ -24,7 +24,11 @@ const inventory = [
 
 <template>
   <div class="list">
-    <div v-for="{ id, item } in inventory" :key="id" class="item">
+    <div
+      v-for="{ id, item } in inventory"
+      :key="id"
+      class="item"
+    >
       <div v-if="item">
         <NuxtImg
           v-if="item.imageSrc"

@@ -25,7 +25,12 @@ const themeSettings = computed(() => ({
       :alt="name"
       loading="lazy"
     />
-    <div class="health-bar" :style="themeSettings">{{ health.current }}/{{ health.max }}</div>
+    <div
+      class="health-bar"
+      :style="themeSettings"
+    >
+      {{ health.current }}/{{ health.max }}
+    </div>
   </div>
 </template>
 

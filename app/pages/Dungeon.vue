@@ -49,7 +49,11 @@ watch(turns, (curr) => {
     </Dungeon>
 
     <div class="actions">
-      <button :disabled="turns <= 0" class="action attack" @click="handleAttackClick">
+      <button
+        :disabled="turns <= 0"
+        class="action attack"
+        @click="handleAttackClick"
+      >
         Attack
       </button>
     </div>

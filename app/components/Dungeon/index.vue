@@ -3,7 +3,7 @@
     <slot></slot>
 
     <NuxtImg
-      :src="'/assets/images/dungeon.png'"
+      src="/assets/images/dungeon.png"
       class="bg"
       width="384"
       height="384"

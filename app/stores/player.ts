@@ -1,11 +1,29 @@
+interface PlayerState {
+  health: {
+    current: number
+    max: number
+  }
+  gold: number
+}
+
+function createInitialState(): PlayerState {
+  return {
+    health: {
+      current: 100,
+      max: 100
+    },
+    gold: 30
+  }
+}
+
 export const usePlayerStore = defineStore(
   'player',
   () => {
-    const health = ref({
-      current: 100,
-      max: 100
-    })
-    const gold = ref(30)
+    const initialState = createInitialState()
+
+    const health = ref(initialState.health)
+    const gold = ref(initialState.gold)
+    const lastSave = ref<PlayerState>(createInitialState())
 
     function addGold(amount: number) {
       gold.value += amount
@@ -27,6 +45,19 @@ export const usePlayerStore = defineStore(
       health.value.max += Math.max(0, health.value.max)
     }
 
+    //
+
+    function save() {
+      lastSave.value = {
+        health: { ...health.value },
+        gold: gold.value
+      }
+    }
+    function loadLastSave() {
+      health.value = { ...lastSave.value.health }
+      gold.value = lastSave.value.gold
+    }
+
     return {
       gold,
       addGold,
@@ -34,7 +65,11 @@ export const usePlayerStore = defineStore(
       //
       health,
       changeHealth,
-      changeMaxHealth
+      changeMaxHealth,
+      //
+      lastSave,
+      save,
+      loadLastSave
     }
   },
   {
