@@ -1,3 +1,5 @@
+export type PlayerPhase = 'alive' | 'dead' | 'respawned'
+
 interface PlayerState {
   health: {
     current: number
@@ -24,6 +26,9 @@ export const usePlayerStore = defineStore(
     const health = ref(initialState.health)
     const gold = ref(initialState.gold)
     const lastSave = ref<PlayerState>(createInitialState())
+    const phase = ref<PlayerPhase>('alive')
+
+    const isDead = computed(() => phase.value !== 'alive')
 
     function addGold(amount: number) {
       gold.value += amount
@@ -58,6 +63,25 @@ export const usePlayerStore = defineStore(
       gold.value = lastSave.value.gold
     }
 
+    //
+
+    function die() {
+      if (phase.value !== 'alive') return
+
+      phase.value = 'dead'
+    }
+    function respawn() {
+      if (phase.value !== 'dead') return
+
+      loadLastSave()
+      phase.value = 'respawned'
+    }
+    function revive() {
+      if (phase.value !== 'respawned') return
+
+      phase.value = 'alive'
+    }
+
     return {
       gold,
       addGold,
@@ -69,12 +93,19 @@ export const usePlayerStore = defineStore(
       //
       lastSave,
       save,
-      loadLastSave
+      loadLastSave,
+      //
+      phase,
+      isDead,
+      die,
+      respawn,
+      revive
     }
   },
   {
     persist: {
-      storage: piniaPluginPersistedstate.localStorage()
+      storage: piniaPluginPersistedstate.localStorage(),
+      omit: ['phase']
     }
   }
 )
