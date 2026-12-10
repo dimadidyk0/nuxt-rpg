@@ -15,5 +15,6 @@ export default defineNuxtConfig({
     '@pinia/colada-nuxt',
     'pinia-plugin-persistedstate/nuxt'
   ],
+  components: [{ path: '~/components', extensions: ['.vue'] }],
   css: ['~/assets/css/reset.css', '~/assets/css/variables.css', '~/assets/css/index.css']
 })

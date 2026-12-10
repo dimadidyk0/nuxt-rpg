@@ -1,24 +1,26 @@
 <template>
-  <div class="app">
-    <header class="header">
-      <ClientOnly>
-        <Gold />
-      </ClientOnly>
+  <DamageEffect>
+    <div class="app">
+      <header class="header">
+        <ClientOnly>
+          <Gold />
+        </ClientOnly>
 
-      <MapButton />
-    </header>
+        <MapButton />
+      </header>
 
-    <main class="main">
-      <NuxtPage />
-    </main>
+      <main class="main">
+        <NuxtPage />
+      </main>
 
-    <footer class="footer">
-      <ClientOnly>
-        <Health />
-        <Inventar />
-      </ClientOnly>
-    </footer>
-  </div>
+      <footer class="footer">
+        <ClientOnly>
+          <Health />
+          <Inventar />
+        </ClientOnly>
+      </footer>
+    </div>
+  </DamageEffect>
 </template>
 
 <style scoped>
