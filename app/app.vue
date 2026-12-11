@@ -13,6 +13,10 @@
         <NuxtPage />
       </main>
 
+      <ClientOnly>
+        <ActivityLog />
+      </ClientOnly>
+
       <footer class="footer">
         <ClientOnly>
           <Health />
