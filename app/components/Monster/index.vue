@@ -4,6 +4,7 @@ interface Props {
   image: string
   health: { current: number; max: number }
   isAtacked: boolean
+  isDead?: boolean
 }
 
 const props = defineProps<Props>()
@@ -19,7 +20,7 @@ const themeSettings = computed(() => ({
     <NuxtImg
       :src="image"
       class="img"
-      :class="isAtacked ? 'atacked' : ''"
+      :class="{ atacked: isAtacked, dead: isDead }"
       width="384"
       height="384"
       :alt="name"
@@ -63,6 +64,15 @@ const themeSettings = computed(() => ({
   position: relative;
   left: -10px;
   animation: movement 1s infinite steps(1);
+}
+
+.dead {
+  animation: none;
+  filter: grayscale(1) brightness(0.6);
+  opacity: 0.6;
+  transition:
+    filter 0.6s ease-out,
+    opacity 0.6s ease-out;
 }
 
 .atacked {

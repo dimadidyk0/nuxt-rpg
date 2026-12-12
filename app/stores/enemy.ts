@@ -5,6 +5,8 @@ export const useEnemyStore = defineStore('enemy', () => {
   })
   const strength = ref(0)
 
+  const isDead = computed(() => health.value.max > 0 && health.value.current <= 0)
+
   function initMonster(level: number) {
     health.value.current = 100 + (level - 1) * 10
     health.value.max = 100 + (level - 1) * 10
@@ -20,6 +22,7 @@ export const useEnemyStore = defineStore('enemy', () => {
   return {
     health,
     strength,
+    isDead,
     //
     initMonster,
     changeHealth

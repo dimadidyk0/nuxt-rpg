@@ -1,50 +1,38 @@
 <script setup lang="ts">
-const inventory = [
-  {
-    id: 1,
-    item: {
-      id: 1,
-      imageSrc: '/assets/images/items/shield.png',
-      quantity: 2
-    }
-  },
-  {
-    id: 2,
-    item: {
-      id: 2,
-      imageSrc: '/assets/images/items/health-potion.png',
-      quantity: 10
-    }
-  },
-  { id: 3, item: null },
-  { id: 4, item: null },
-  { id: 5, item: null }
-]
+import { useInventory } from './composables'
+
+const { slots, useItem } = useInventory()
 </script>
 
 <template>
   <div class="list">
-    <div
-      v-for="{ id, item } in inventory"
-      :key="id"
-      class="item"
+    <template
+      v-for="slot in slots"
+      :key="slot.index"
     >
-      <div v-if="item">
+      <button
+        v-if="slot.item"
+        type="button"
+        class="item"
+        :title="slot.item.heal ? `${slot.item.name}: +${slot.item.heal} HP` : slot.item.name"
+        @click="useItem(slot.item)"
+      >
         <NuxtImg
-          v-if="item.imageSrc"
-          :src="item.imageSrc"
+          :src="slot.item.image"
           class="img"
           width="48"
           height="48"
-          alt="item.alt"
+          :alt="slot.item.name"
           loading="lazy"
         />
-        <span v-else>
-          {{ item.emoji }}
-        </span>
-        <span class="quantity">{{ item.quantity }}</span>
-      </div>
-    </div>
+        <span class="quantity">{{ slot.quantity }}</span>
+      </button>
+
+      <div
+        v-else
+        class="item"
+      />
+    </template>
   </div>
 </template>
 
@@ -67,12 +55,13 @@ const inventory = [
   align-items: center;
   justify-content: center;
   position: relative;
-  cursor: pointer;
+  padding: 0;
   transition:
     scale 0.1s ease-in,
     background-color 0.1s ease-out;
 
   &:not(:empty) {
+    cursor: pointer;
     background-color: var(--color-burgundy);
     border-color: var(--color-dusty-rose);
 

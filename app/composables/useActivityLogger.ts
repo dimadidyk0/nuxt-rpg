@@ -22,6 +22,7 @@ export function logPlayerActions(player: PlayerStore, log: ActivityLogStore) {
 
       switch (name) {
         case 'changeHealth':
+        case 'drinkPotion':
           if (healthDelta !== 0) {
             log.add({ type: 'health-changed', amount: healthDelta, current: player.health.current })
           }
