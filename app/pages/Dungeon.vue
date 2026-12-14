@@ -9,7 +9,7 @@ const store = useEnemyStore()
 const dungeon = useDungeonStore()
 const player = usePlayerStore()
 const { health, isDead, info } = storeToRefs(store)
-const { level, isSearched } = storeToRefs(dungeon)
+const { level, isSearched, canGoDeeper } = storeToRefs(dungeon)
 
 onMounted(() => {
   dungeon.enter()
@@ -47,7 +47,15 @@ watch(turns, (curr) => {
 
 <template>
   <main class="root">
-    <h2 class="title">Level {{ level }}</h2>
+    <h2 class="title">
+      Level {{ level }}
+      <span
+        v-if="info.isBoss"
+        class="boss"
+      >
+        Boss
+      </span>
+    </h2>
 
     <Dungeon>
       <Monster
@@ -87,6 +95,7 @@ watch(turns, (curr) => {
         </NuxtLink>
 
         <button
+          v-if="canGoDeeper"
           type="button"
           class="action deeper"
           @click="handleGoDeeperClick"
@@ -147,6 +156,16 @@ watch(turns, (curr) => {
 .home {
   border: 2px solid var(--color-aqua);
   background: var(--color-dark-teal);
+}
+
+.boss {
+  margin-left: 12px;
+  padding: 4px 8px;
+  font-size: 12px;
+  vertical-align: middle;
+  color: var(--color-white);
+  background: var(--color-crimson);
+  border: 2px solid var(--color-bright-red);
 }
 
 .deeper {

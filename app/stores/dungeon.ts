@@ -1,3 +1,4 @@
+import { BOSS_ID, getBossChance, getRegularEnemy, type EnemyId } from '~/constants/enemies'
 import { useEnemyStore } from '~/stores/enemy'
 import { usePlayerStore } from '~/stores/player'
 
@@ -30,18 +31,26 @@ export const useDungeonStore = defineStore('dungeon', () => {
 
   const isSearched = computed(() => search.value !== null)
 
+  const canGoDeeper = computed(() => enemy.isDead && !enemy.info.isBoss)
+
+  function pickEnemy(nextLevel: number): EnemyId {
+    if (Math.random() < getBossChance(nextLevel)) return BOSS_ID
+
+    return getRegularEnemy(nextLevel)
+  }
+
   function startLevel(nextLevel: number) {
     level.value = nextLevel
     search.value = null
     drop.value = null
-    enemy.initMonster(nextLevel)
+    enemy.initMonster(nextLevel, pickEnemy(nextLevel))
   }
 
   function enter() {
     startLevel(1)
   }
   function goDeeper() {
-    if (!enemy.isDead) return
+    if (!canGoDeeper.value) return
 
     startLevel(level.value + 1)
   }
@@ -102,6 +111,7 @@ export const useDungeonStore = defineStore('dungeon', () => {
     search,
     drop,
     isSearched,
+    canGoDeeper,
     //
     enter,
     goDeeper,
