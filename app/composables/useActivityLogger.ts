@@ -1,5 +1,5 @@
 import type { Router } from 'vue-router'
-import { ITEMS } from '~/constants/items'
+import { ITEMS, type ItemId } from '~/constants/items'
 import { useActivityLogStore } from '~/stores/activityLog'
 import { useDungeonStore } from '~/stores/dungeon'
 import { useEnemyStore } from '~/stores/enemy'
@@ -13,7 +13,7 @@ type EnemyStore = ReturnType<typeof useEnemyStore>
 const DUNGEON_PATH = '/dungeon'
 
 export function logPlayerActions(player: PlayerStore, log: ActivityLogStore) {
-  return player.$onAction(({ name, after }) => {
+  return player.$onAction(({ name, args, after }) => {
     const before = {
       health: player.health.current,
       gold: player.gold,
@@ -41,6 +41,18 @@ export function logPlayerActions(player: PlayerStore, log: ActivityLogStore) {
             log.add({ type: 'gold-changed', amount: goldDelta, total: player.gold })
           }
           break
+        case 'buyItem': {
+          const [id] = args as [ItemId]
+          if (goldDelta < 0) {
+            log.add({
+              type: 'item-bought',
+              item: ITEMS[id].name,
+              price: -goldDelta,
+              total: player.gold
+            })
+          }
+          break
+        }
         case 'addXp':
           if (player.level !== before.level) log.add({ type: 'level-up', level: player.level })
           break

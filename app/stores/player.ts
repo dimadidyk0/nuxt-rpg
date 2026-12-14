@@ -149,6 +149,15 @@ export const usePlayerStore = defineStore(
 
       return true
     }
+    function buyItem(id: ItemId): boolean {
+      const { price } = ITEMS[id]
+      if (isDead.value || gold.value < price) return false
+
+      gold.value -= price
+      addItem(id)
+
+      return true
+    }
     function useShield() {
       const boost = ITEMS.shield.defenseBoost
       if (!boost || isDead.value || defenseBoost.value) return
@@ -228,6 +237,7 @@ export const usePlayerStore = defineStore(
       addItem,
       removeItem,
       drinkPotion,
+      buyItem,
       defenseBoost,
       useShield,
       tickBoosts,

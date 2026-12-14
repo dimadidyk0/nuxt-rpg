@@ -7,7 +7,8 @@ export const LOG_EVENT_TYPES = [
   'level-up',
   'enemy-defeated',
   'item-found',
-  'searched'
+  'searched',
+  'item-bought'
 ] as const
 
 export type LogEvent =
@@ -19,6 +20,7 @@ export type LogEvent =
   | { type: 'level-up'; level: number }
   | { type: 'enemy-defeated'; enemy: string; xp: number }
   | { type: 'item-found'; item: string }
+  | { type: 'item-bought'; item: string; price: number; total: number }
   | { type: 'searched'; enemy: string; result: 'gold' | 'trap' | 'nothing' }
 
 export type LogEntry = LogEvent & {

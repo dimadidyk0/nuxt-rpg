@@ -23,12 +23,7 @@ export function useInventory() {
   })
 
   function getItemTitle(item: Item): string {
-    if (item.heal) return `${item.name}: +${item.heal} HP`
-    if (item.defenseBoost) {
-      return `${item.name}: +${item.defenseBoost.amount} DEF for ${item.defenseBoost.levels} levels`
-    }
-
-    return item.name
+    return `${item.name}: ${item.description}`
   }
 
   function useItem(item: Item) {

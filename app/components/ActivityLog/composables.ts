@@ -47,6 +47,8 @@ export function formatLogEvent(event: LogEvent): string {
       return `${event.enemy} defeated! +${event.xp} XP`
     case 'item-found':
       return `Found ${event.item}`
+    case 'item-bought':
+      return `Bought ${event.item} -${event.price} gold (${event.total})`
     case 'searched':
       return formatSearch(event.enemy, event.result)
   }
@@ -70,6 +72,8 @@ export function getLogCategory(event: LogEvent): LogCategory {
       return 'combat'
     case 'item-found':
       return 'heal'
+    case 'item-bought':
+      return 'gold'
     case 'searched':
       return event.result === 'trap' ? 'damage' : event.result === 'gold' ? 'gold' : 'system'
   }
