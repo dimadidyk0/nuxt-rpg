@@ -24,7 +24,7 @@ const { respawn } = usePlayerDeath()
         :disabled="phase === 'dead'"
         @click="player.revive"
       >
-        Restart from the last save
+        Start over
       </button>
     </div>
   </Transition>

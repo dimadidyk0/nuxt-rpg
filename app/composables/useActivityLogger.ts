@@ -1,9 +1,14 @@
 import type { Router } from 'vue-router'
+import { ITEMS } from '~/constants/items'
 import { useActivityLogStore } from '~/stores/activityLog'
+import { useDungeonStore } from '~/stores/dungeon'
+import { useEnemyStore } from '~/stores/enemy'
 import { usePlayerStore } from '~/stores/player'
 
 type ActivityLogStore = ReturnType<typeof useActivityLogStore>
 type PlayerStore = ReturnType<typeof usePlayerStore>
+type DungeonStore = ReturnType<typeof useDungeonStore>
+type EnemyStore = ReturnType<typeof useEnemyStore>
 
 const DUNGEON_PATH = '/dungeon'
 
@@ -12,7 +17,8 @@ export function logPlayerActions(player: PlayerStore, log: ActivityLogStore) {
     const before = {
       health: player.health.current,
       gold: player.gold,
-      phase: player.phase
+      phase: player.phase,
+      level: player.level
     }
 
     after(() => {
@@ -24,7 +30,6 @@ export function logPlayerActions(player: PlayerStore, log: ActivityLogStore) {
         case 'changeHealth':
         case 'drinkPotion':
         case 'takeDamage':
-        case 'addXp':
         case 'choosePerk':
           if (healthDelta !== 0) {
             log.add({ type: 'health-changed', amount: healthDelta, current: player.health.current })
@@ -36,8 +41,8 @@ export function logPlayerActions(player: PlayerStore, log: ActivityLogStore) {
             log.add({ type: 'gold-changed', amount: goldDelta, total: player.gold })
           }
           break
-        case 'save':
-          log.add({ type: 'saved' })
+        case 'addXp':
+          if (player.level !== before.level) log.add({ type: 'level-up', level: player.level })
           break
         case 'die':
           if (phaseChanged) log.add({ type: 'died' })
@@ -48,6 +53,34 @@ export function logPlayerActions(player: PlayerStore, log: ActivityLogStore) {
       }
     })
   })
+}
+
+export function logDungeonEvents(dungeon: DungeonStore, enemy: EnemyStore, log: ActivityLogStore) {
+  const stopDrop = watch(
+    () => dungeon.drop,
+    (drop) => {
+      if (!drop) return
+
+      log.add({ type: 'enemy-defeated', enemy: enemy.info.name, xp: drop.xp })
+      if (drop.potions > 0) log.add({ type: 'item-found', item: ITEMS['health-potion'].name })
+    },
+    { flush: 'sync' }
+  )
+
+  const stopSearch = watch(
+    () => dungeon.search,
+    (search) => {
+      if (!search) return
+
+      log.add({ type: 'searched', enemy: enemy.info.name, result: search.type })
+    },
+    { flush: 'sync' }
+  )
+
+  return () => {
+    stopDrop()
+    stopSearch()
+  }
 }
 
 export function logNavigation(router: Router, log: ActivityLogStore) {
@@ -64,5 +97,6 @@ export function useActivityLogger() {
   const log = useActivityLogStore()
 
   logPlayerActions(usePlayerStore(), log)
+  logDungeonEvents(useDungeonStore(), useEnemyStore(), log)
   logNavigation(useRouter(), log)
 }

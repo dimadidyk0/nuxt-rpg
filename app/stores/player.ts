@@ -30,8 +30,6 @@ interface PlayerState {
   perks: Partial<Record<number, PerkId>>
 }
 
-type SaveState = Pick<PlayerState, 'health' | 'gold'>
-
 function createInitialState(): PlayerState {
   return {
     health: {
@@ -60,7 +58,6 @@ export const usePlayerStore = defineStore(
     const xp = ref(initialState.xp)
     const level = ref(initialState.level)
     const perks = ref(initialState.perks)
-    const lastSave = ref<SaveState>(createInitialState())
     const phase = ref<PlayerPhase>('alive')
     const defenseBoost = ref<{ amount: number; remainingLevels: number } | null>(null)
 
@@ -174,15 +171,16 @@ export const usePlayerStore = defineStore(
 
     //
 
-    function save() {
-      lastSave.value = {
-        health: { ...health.value },
-        gold: gold.value
-      }
-    }
-    function loadLastSave() {
-      health.value = { ...lastSave.value.health }
-      gold.value = lastSave.value.gold
+    function reset() {
+      const state = createInitialState()
+
+      health.value = state.health
+      gold.value = state.gold
+      inventory.value = state.inventory
+      xp.value = state.xp
+      level.value = state.level
+      perks.value = state.perks
+      defenseBoost.value = null
     }
 
     //
@@ -195,7 +193,7 @@ export const usePlayerStore = defineStore(
     function respawn() {
       if (phase.value !== 'dead') return
 
-      loadLastSave()
+      reset()
       phase.value = 'respawned'
     }
     function revive() {
@@ -234,9 +232,6 @@ export const usePlayerStore = defineStore(
       useShield,
       tickBoosts,
       //
-      lastSave,
-      save,
-      loadLastSave,
       //
       phase,
       isDead,

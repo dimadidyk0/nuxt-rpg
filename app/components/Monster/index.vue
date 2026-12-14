@@ -28,6 +28,7 @@ const themeSettings = computed(() => ({
     />
     <div
       class="health-bar"
+      :class="{ faded: isDead }"
       :style="themeSettings"
     >
       {{ health.current }}/{{ health.max }}
@@ -49,6 +50,7 @@ const themeSettings = computed(() => ({
   font-size: 16px;
   line-height: 20px;
   padding: 2px 16px;
+  transition: opacity 0.6s ease-out 0.4s;
   border: 2px solid var(--color-coral-pink);
   color: var(--color-sand-gold);
   background: linear-gradient(
@@ -66,13 +68,12 @@ const themeSettings = computed(() => ({
   animation: movement 1s infinite steps(1);
 }
 
+.health-bar.faded {
+  opacity: 0.3;
+}
+
 .dead {
-  animation: none;
-  filter: grayscale(1) brightness(0.6);
-  opacity: 0.6;
-  transition:
-    filter 0.6s ease-out,
-    opacity 0.6s ease-out;
+  animation: die 1.1s ease-in forwards;
 }
 
 .atacked {
@@ -99,6 +100,35 @@ const themeSettings = computed(() => ({
   100% {
     filter: none;
     transform: scale(1);
+  }
+}
+
+@keyframes die {
+  0% {
+    filter: none;
+    opacity: 1;
+    transform: none;
+  }
+  8% {
+    filter: brightness(3);
+    opacity: 0.92;
+  }
+  16% {
+    filter: none;
+    transform: translateX(-6px) rotate(-4deg);
+  }
+  26% {
+    transform: translateX(6px) rotate(4deg);
+  }
+  36% {
+    filter: none;
+    opacity: 0.75;
+    transform: translateX(-2px) rotate(-1deg);
+  }
+  100% {
+    filter: grayscale(1) brightness(0.5);
+    opacity: 0.5;
+    transform: none;
   }
 }
 

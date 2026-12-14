@@ -1,7 +1,7 @@
 import type { LogEntry, LogEvent } from '~/stores/activityLog'
 import { useActivityLogStore } from '~/stores/activityLog'
 
-export type LogCategory = 'damage' | 'heal' | 'gold' | 'combat' | 'system'
+export type LogCategory = 'damage' | 'heal' | 'gold' | 'combat' | 'system' | 'level'
 
 export interface FormattedLogEntry {
   id: number
@@ -18,6 +18,17 @@ function formatTime(time: number): string {
   return new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 }
 
+function formatSearch(enemy: string, result: 'gold' | 'trap' | 'nothing'): string {
+  switch (result) {
+    case 'gold':
+      return 'You found gold on the body'
+    case 'trap':
+      return `The ${enemy} exploded!`
+    case 'nothing':
+      return 'You found nothing'
+  }
+}
+
 export function formatLogEvent(event: LogEvent): string {
   switch (event.type) {
     case 'health-changed':
@@ -26,12 +37,18 @@ export function formatLogEvent(event: LogEvent): string {
       return `${formatSigned(event.amount)} gold (${event.total})`
     case 'entered-dungeon':
       return 'You entered the dungeon'
-    case 'saved':
-      return 'Game saved'
     case 'died':
       return 'You died'
     case 'respawned':
-      return 'Back to the last save'
+      return 'Started over'
+    case 'level-up':
+      return `Level up! Lv ${event.level}`
+    case 'enemy-defeated':
+      return `${event.enemy} defeated! +${event.xp} XP`
+    case 'item-found':
+      return `Found ${event.item}`
+    case 'searched':
+      return formatSearch(event.enemy, event.result)
   }
 }
 
@@ -45,9 +62,16 @@ export function getLogCategory(event: LogEvent): LogCategory {
       return 'combat'
     case 'died':
       return 'damage'
-    case 'saved':
     case 'respawned':
       return 'system'
+    case 'level-up':
+      return 'level'
+    case 'enemy-defeated':
+      return 'combat'
+    case 'item-found':
+      return 'heal'
+    case 'searched':
+      return event.result === 'trap' ? 'damage' : event.result === 'gold' ? 'gold' : 'system'
   }
 }
 

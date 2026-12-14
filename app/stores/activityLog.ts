@@ -2,18 +2,24 @@ export const LOG_EVENT_TYPES = [
   'health-changed',
   'gold-changed',
   'entered-dungeon',
-  'saved',
   'died',
-  'respawned'
+  'respawned',
+  'level-up',
+  'enemy-defeated',
+  'item-found',
+  'searched'
 ] as const
 
 export type LogEvent =
   | { type: 'health-changed'; amount: number; current: number }
   | { type: 'gold-changed'; amount: number; total: number }
   | { type: 'entered-dungeon' }
-  | { type: 'saved' }
   | { type: 'died' }
   | { type: 'respawned' }
+  | { type: 'level-up'; level: number }
+  | { type: 'enemy-defeated'; enemy: string; xp: number }
+  | { type: 'item-found'; item: string }
+  | { type: 'searched'; enemy: string; result: 'gold' | 'trap' | 'nothing' }
 
 export type LogEntry = LogEvent & {
   id: number

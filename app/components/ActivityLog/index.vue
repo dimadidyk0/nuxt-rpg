@@ -25,7 +25,7 @@ onMounted(scrollToBottom)
         v-if="entries.length === 0"
         class="empty"
       >
-        Nothing happened yet
+        Game is started!
       </li>
 
       <li
@@ -92,5 +92,10 @@ onMounted(scrollToBottom)
 
 .combat {
   color: var(--color-golden-orange);
+}
+
+.level {
+  font-weight: bold;
+  color: var(--color-light-violet);
 }
 </style>

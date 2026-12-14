@@ -9,7 +9,7 @@ const store = useEnemyStore()
 const dungeon = useDungeonStore()
 const player = usePlayerStore()
 const { health, isDead, info } = storeToRefs(store)
-const { level, loot, drop, isLootSearched } = storeToRefs(dungeon)
+const { level, isSearched } = storeToRefs(dungeon)
 
 onMounted(() => {
   dungeon.enter()
@@ -57,6 +57,7 @@ watch(turns, (curr) => {
         :image="info.image"
         :health="{ current: health.current, max: health.max }"
       />
+      <DungeonPopups />
     </Dungeon>
 
     <div
@@ -77,29 +78,6 @@ watch(turns, (curr) => {
       v-else
       class="victory"
     >
-      <p class="victory-title">{{ info.name }} defeated!</p>
-
-      <p
-        v-if="drop"
-        class="drop"
-      >
-        +{{ drop.xp }} XP, {{ drop.gold }} gold
-        <span
-          v-if="drop.potions > 0"
-          class="potion"
-        >
-          + health potion
-        </span>
-      </p>
-
-      <p
-        v-if="loot"
-        class="loot"
-        :class="{ empty: loot.gold === 0 }"
-      >
-        {{ loot.gold > 0 ? `You found ${loot.gold} gold` : 'Nothing here...' }}
-      </p>
-
       <div class="actions">
         <NuxtLink
           to="/"
@@ -119,10 +97,10 @@ watch(turns, (curr) => {
         <button
           type="button"
           class="action search"
-          :disabled="isLootSearched"
-          @click="dungeon.searchLoot"
+          :disabled="isSearched"
+          @click="dungeon.searchBody"
         >
-          Search for loot
+          Search
         </button>
       </div>
     </div>
@@ -164,32 +142,6 @@ watch(turns, (curr) => {
 .victory {
   margin-top: 20px;
   text-align: center;
-}
-
-.victory-title {
-  margin: 0;
-  font-size: 16px;
-  color: var(--color-golden-orange);
-}
-
-.drop {
-  margin: 12px 0 0;
-  font-size: 12px;
-  color: var(--color-sand-gold);
-}
-
-.potion {
-  color: var(--color-grass-green);
-}
-
-.loot {
-  margin: 12px 0 0;
-  font-size: 12px;
-  color: var(--color-sand-gold);
-}
-
-.loot.empty {
-  color: var(--color-gray-lilac);
 }
 
 .home {

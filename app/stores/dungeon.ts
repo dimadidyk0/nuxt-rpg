@@ -5,13 +5,14 @@ export const DROP_GOLD_MIN_PER_LEVEL = 8
 export const DROP_GOLD_MAX_PER_LEVEL = 12
 export const DROP_POTION_CHANCE = 0.45
 
-export const LOOT_CHANCE = 0.6
-export const LOOT_GOLD_MIN_PER_LEVEL = 5
-export const LOOT_GOLD_MAX_PER_LEVEL = 15
+export const SEARCH_GOLD_CHANCE = 0.5
+export const SEARCH_TRAP_CHANCE = 0.25
+export const SEARCH_GOLD_MIN_PER_LEVEL = 5
+export const SEARCH_GOLD_MAX_PER_LEVEL = 15
+export const SEARCH_TRAP_DAMAGE_PER_LEVEL = 8
 
-export interface LootResult {
-  gold: number
-}
+export type SearchResult =
+  { type: 'gold'; gold: number } | { type: 'trap'; damage: number } | { type: 'nothing' }
 
 export interface DropResult {
   gold: number
@@ -24,14 +25,14 @@ export const useDungeonStore = defineStore('dungeon', () => {
   const player = usePlayerStore()
 
   const level = ref(1)
-  const loot = ref<LootResult | null>(null)
+  const search = ref<SearchResult | null>(null)
   const drop = ref<DropResult | null>(null)
 
-  const isLootSearched = computed(() => loot.value !== null)
+  const isSearched = computed(() => search.value !== null)
 
   function startLevel(nextLevel: number) {
     level.value = nextLevel
-    loot.value = null
+    search.value = null
     drop.value = null
     enemy.initMonster(nextLevel)
   }
@@ -73,24 +74,37 @@ export const useDungeonStore = defineStore('dungeon', () => {
     }
   )
 
-  function searchLoot() {
-    if (!enemy.isDead || isLootSearched.value) return
+  function rollSearch(): SearchResult {
+    const roll = Math.random()
 
-    const gold =
-      Math.random() < LOOT_CHANCE ? rollGold(LOOT_GOLD_MIN_PER_LEVEL, LOOT_GOLD_MAX_PER_LEVEL) : 0
-    loot.value = { gold }
+    if (roll < SEARCH_GOLD_CHANCE) {
+      return { type: 'gold', gold: rollGold(SEARCH_GOLD_MIN_PER_LEVEL, SEARCH_GOLD_MAX_PER_LEVEL) }
+    }
+    if (roll < SEARCH_GOLD_CHANCE + SEARCH_TRAP_CHANCE) {
+      return { type: 'trap', damage: SEARCH_TRAP_DAMAGE_PER_LEVEL * level.value }
+    }
 
-    if (gold > 0) player.addGold(gold)
+    return { type: 'nothing' }
+  }
+
+  function searchBody() {
+    if (!enemy.isDead || isSearched.value) return
+
+    const result = rollSearch()
+    search.value = result
+
+    if (result.type === 'gold') player.addGold(result.gold)
+    if (result.type === 'trap') player.changeHealth(-result.damage)
   }
 
   return {
     level,
-    loot,
+    search,
     drop,
-    isLootSearched,
+    isSearched,
     //
     enter,
     goDeeper,
-    searchLoot
+    searchBody
   }
 })
