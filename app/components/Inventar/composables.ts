@@ -22,9 +22,19 @@ export function useInventory() {
     }))
   })
 
-  function useItem(item: Item) {
-    if (item.id === 'health-potion') player.drinkPotion()
+  function getItemTitle(item: Item): string {
+    if (item.heal) return `${item.name}: +${item.heal} HP`
+    if (item.defenseBoost) {
+      return `${item.name}: +${item.defenseBoost.amount} DEF for ${item.defenseBoost.levels} levels`
+    }
+
+    return item.name
   }
 
-  return { slots, useItem }
+  function useItem(item: Item) {
+    if (item.id === 'health-potion') player.drinkPotion()
+    if (item.id === 'shield') player.useShield()
+  }
+
+  return { slots, getItemTitle, useItem }
 }

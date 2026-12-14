@@ -1,4 +1,20 @@
 import { ITEMS, type ItemId } from '~/constants/items'
+import {
+  ATTACK_PER_LEVEL,
+  BASE_ATTACK,
+  BASE_DEFENSE,
+  BASE_MAX_HEALTH,
+  DEFENSE_PER_LEVEL,
+  DEFENSE_SCALE,
+  HEALTH_PER_LEVEL,
+  MAX_LEVEL,
+  PERK_CHOICES,
+  PERK_DEFENSE_BONUS,
+  PERK_LEVELS,
+  PERK_MAX_HEALTH_BONUS,
+  XP_THRESHOLDS,
+  type PerkId
+} from '~/constants/progression'
 
 export type PlayerPhase = 'alive' | 'dead' | 'respawned'
 
@@ -9,19 +25,27 @@ interface PlayerState {
   }
   gold: number
   inventory: Partial<Record<ItemId, number>>
+  xp: number
+  level: number
+  perks: Partial<Record<number, PerkId>>
 }
+
+type SaveState = Pick<PlayerState, 'health' | 'gold'>
 
 function createInitialState(): PlayerState {
   return {
     health: {
-      current: 100,
-      max: 100
+      current: BASE_MAX_HEALTH,
+      max: BASE_MAX_HEALTH
     },
     gold: 30,
     inventory: {
       shield: 2,
       'health-potion': 10
-    }
+    },
+    xp: 0,
+    level: 0,
+    perks: {}
   }
 }
 
@@ -33,10 +57,35 @@ export const usePlayerStore = defineStore(
     const health = ref(initialState.health)
     const gold = ref(initialState.gold)
     const inventory = ref(initialState.inventory)
-    const lastSave = ref<PlayerState>(createInitialState())
+    const xp = ref(initialState.xp)
+    const level = ref(initialState.level)
+    const perks = ref(initialState.perks)
+    const lastSave = ref<SaveState>(createInitialState())
     const phase = ref<PlayerPhase>('alive')
+    const defenseBoost = ref<{ amount: number; remainingLevels: number } | null>(null)
 
     const isDead = computed(() => phase.value !== 'alive')
+
+    const perkDefense = computed(
+      () =>
+        Object.values(perks.value).filter((perk) => perk === 'defense').length * PERK_DEFENSE_BONUS
+    )
+
+    const attack = computed(() => BASE_ATTACK + level.value * ATTACK_PER_LEVEL)
+    const defense = computed(
+      () =>
+        BASE_DEFENSE +
+        level.value * DEFENSE_PER_LEVEL +
+        perkDefense.value +
+        (defenseBoost.value?.amount ?? 0)
+    )
+
+    const isMaxLevel = computed(() => level.value >= MAX_LEVEL)
+    const currentLevelXp = computed(() => XP_THRESHOLDS[level.value] ?? 0)
+    const nextLevelXp = computed(() => XP_THRESHOLDS[level.value + 1] ?? null)
+    const pendingPerkLevels = computed(() =>
+      PERK_LEVELS.filter((perkLevel) => perkLevel <= level.value && !perks.value[perkLevel])
+    )
 
     function addGold(amount: number) {
       gold.value += amount
@@ -54,8 +103,40 @@ export const usePlayerStore = defineStore(
       health.value.current = Math.max(0, health.value.current)
     }
     function changeMaxHealth(amount: number) {
-      health.value.max += amount
-      health.value.max += Math.max(0, health.value.max)
+      health.value.max = Math.max(1, health.value.max + amount)
+      if (amount > 0) health.value.current += amount
+      health.value.current = Math.min(health.value.max, health.value.current)
+    }
+    function takeDamage(rawDamage: number) {
+      const damage = Math.round((rawDamage * DEFENSE_SCALE) / (DEFENSE_SCALE + defense.value))
+
+      changeHealth(-Math.max(1, damage))
+    }
+
+    //
+
+    function levelUp() {
+      level.value++
+      changeMaxHealth(HEALTH_PER_LEVEL)
+    }
+    function addXp(amount: number) {
+      if (isMaxLevel.value || amount <= 0) return
+
+      xp.value += amount
+
+      while (nextLevelXp.value !== null && xp.value >= nextLevelXp.value) {
+        levelUp()
+      }
+
+      if (isMaxLevel.value) xp.value = XP_THRESHOLDS[MAX_LEVEL]!
+    }
+    function choosePerk(perkLevel: number, perkId: PerkId) {
+      if (!pendingPerkLevels.value.includes(perkLevel)) return
+      if (!PERK_CHOICES[perkLevel]?.includes(perkId)) return
+
+      perks.value[perkLevel] = perkId
+
+      if (perkId === 'max-health') changeMaxHealth(PERK_MAX_HEALTH_BONUS)
     }
 
     //
@@ -71,6 +152,19 @@ export const usePlayerStore = defineStore(
 
       return true
     }
+    function useShield() {
+      const boost = ITEMS.shield.defenseBoost
+      if (!boost || isDead.value || defenseBoost.value) return
+      if (!removeItem('shield')) return
+
+      defenseBoost.value = { amount: boost.amount, remainingLevels: boost.levels }
+    }
+    function tickBoosts() {
+      if (!defenseBoost.value) return
+
+      defenseBoost.value.remainingLevels--
+      if (defenseBoost.value.remainingLevels <= 0) defenseBoost.value = null
+    }
     function drinkPotion() {
       if (isDead.value || health.value.current >= health.value.max) return
       if (!removeItem('health-potion')) return
@@ -83,14 +177,12 @@ export const usePlayerStore = defineStore(
     function save() {
       lastSave.value = {
         health: { ...health.value },
-        gold: gold.value,
-        inventory: { ...inventory.value }
+        gold: gold.value
       }
     }
     function loadLastSave() {
       health.value = { ...lastSave.value.health }
       gold.value = lastSave.value.gold
-      inventory.value = { ...(lastSave.value.inventory ?? createInitialState().inventory) }
     }
 
     //
@@ -120,11 +212,27 @@ export const usePlayerStore = defineStore(
       health,
       changeHealth,
       changeMaxHealth,
+      takeDamage,
+      //
+      xp,
+      level,
+      perks,
+      attack,
+      defense,
+      isMaxLevel,
+      currentLevelXp,
+      nextLevelXp,
+      pendingPerkLevels,
+      addXp,
+      choosePerk,
       //
       inventory,
       addItem,
       removeItem,
       drinkPotion,
+      defenseBoost,
+      useShield,
+      tickBoosts,
       //
       lastSave,
       save,

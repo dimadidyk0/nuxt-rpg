@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useInventory } from './composables'
 
-const { slots, useItem } = useInventory()
+const { slots, getItemTitle, useItem } = useInventory()
 </script>
 
 <template>
@@ -14,7 +14,7 @@ const { slots, useItem } = useInventory()
         v-if="slot.item"
         type="button"
         class="item"
-        :title="slot.item.heal ? `${slot.item.name}: +${slot.item.heal} HP` : slot.item.name"
+        :title="getItemTitle(slot.item)"
         @click="useItem(slot.item)"
       >
         <NuxtImg

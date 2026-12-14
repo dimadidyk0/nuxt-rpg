@@ -8,7 +8,7 @@ const turns = ref(1)
 const store = useEnemyStore()
 const dungeon = useDungeonStore()
 const player = usePlayerStore()
-const { health, isDead } = storeToRefs(store)
+const { health, isDead, info } = storeToRefs(store)
 const { level, loot, drop, isLootSearched } = storeToRefs(dungeon)
 
 onMounted(() => {
@@ -20,7 +20,7 @@ function handleAttackClick() {
 
   isAtacked.value = true
   const power = 5
-  const damage = Math.ceil(Math.random() * 10) * power
+  const damage = Math.ceil(Math.random() * 10) * power + player.attack
 
   store.changeHealth(-damage)
   if (!isDead.value) turns.value--
@@ -38,7 +38,7 @@ function handleGoDeeperClick() {
 watch(turns, (curr) => {
   if (curr <= 0) {
     setTimeout(() => {
-      if (!isDead.value) player.changeHealth(-5)
+      if (!isDead.value) player.takeDamage(store.damage)
       turns.value++
     }, 400)
   }
@@ -51,10 +51,10 @@ watch(turns, (curr) => {
 
     <Dungeon>
       <Monster
-        name="Skeleton"
+        :name="info.name"
         :is-atacked="isAtacked"
         :is-dead="isDead"
-        image="/assets/images/enemies/skeleton.gif"
+        :image="info.image"
         :health="{ current: health.current, max: health.max }"
       />
     </Dungeon>
@@ -77,13 +77,13 @@ watch(turns, (curr) => {
       v-else
       class="victory"
     >
-      <p class="victory-title">Skeleton defeated!</p>
+      <p class="victory-title">{{ info.name }} defeated!</p>
 
       <p
         v-if="drop"
         class="drop"
       >
-        Dropped {{ drop.gold }} gold
+        +{{ drop.xp }} XP, {{ drop.gold }} gold
         <span
           v-if="drop.potions > 0"
           class="potion"

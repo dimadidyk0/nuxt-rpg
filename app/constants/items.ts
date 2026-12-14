@@ -1,10 +1,16 @@
 export type ItemId = 'health-potion' | 'shield'
 
+export interface DefenseBoost {
+  amount: number
+  levels: number
+}
+
 export interface Item {
   id: ItemId
   name: string
   image: string
   heal?: number
+  defenseBoost?: DefenseBoost
 }
 
 export const ITEMS: Record<ItemId, Item> = {
@@ -17,7 +23,11 @@ export const ITEMS: Record<ItemId, Item> = {
   shield: {
     id: 'shield',
     name: 'Shield',
-    image: '/assets/images/items/shield.png'
+    image: '/assets/images/items/shield.png',
+    defenseBoost: {
+      amount: 2,
+      levels: 5
+    }
   }
 }
 

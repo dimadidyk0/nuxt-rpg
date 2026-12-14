@@ -1,16 +1,26 @@
+import { ENEMIES, type EnemyId } from '~/constants/enemies'
+
 export const useEnemyStore = defineStore('enemy', () => {
+  const type = ref<EnemyId>('skeleton')
+  const level = ref(1)
   const health = ref({
     current: 0,
     max: 0
   })
-  const strength = ref(0)
 
+  const info = computed(() => ENEMIES[type.value])
+  const damage = computed(
+    () => info.value.baseDamage + info.value.damagePerLevel * (level.value - 1)
+  )
+  const xpReward = computed(() => info.value.baseXp + info.value.xpPerLevel * (level.value - 1))
   const isDead = computed(() => health.value.max > 0 && health.value.current <= 0)
 
-  function initMonster(level: number) {
-    health.value.current = 100 + (level - 1) * 10
-    health.value.max = 100 + (level - 1) * 10
-    strength.value = 1 + 0.2 * level
+  function initMonster(nextLevel: number, nextType: EnemyId = 'skeleton') {
+    type.value = nextType
+    level.value = nextLevel
+
+    const maxHealth = info.value.baseHealth + info.value.healthPerLevel * (nextLevel - 1)
+    health.value = { current: maxHealth, max: maxHealth }
   }
 
   function changeHealth(amount: number) {
@@ -20,8 +30,12 @@ export const useEnemyStore = defineStore('enemy', () => {
   }
 
   return {
+    type,
+    level,
     health,
-    strength,
+    info,
+    damage,
+    xpReward,
     isDead,
     //
     initMonster,

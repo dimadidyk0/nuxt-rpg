@@ -17,6 +17,8 @@
 .content {
   border: 8px solid var(--color-burgundy);
   position: relative;
+  width: fit-content;
+  margin: auto;
 }
 
 .bg {

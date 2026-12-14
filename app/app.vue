@@ -4,6 +4,7 @@
       <header class="header">
         <ClientOnly>
           <Gold />
+          <PlayerStats />
         </ClientOnly>
 
         <MapButton />
@@ -27,6 +28,7 @@
   </DamageEffect>
 
   <ClientOnly>
+    <PerkChoice />
     <DeathScreen />
   </ClientOnly>
 </template>

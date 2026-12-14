@@ -16,6 +16,7 @@ export interface LootResult {
 export interface DropResult {
   gold: number
   potions: number
+  xp: number
 }
 
 export const useDungeonStore = defineStore('dungeon', () => {
@@ -56,8 +57,11 @@ export const useDungeonStore = defineStore('dungeon', () => {
 
     const gold = rollGold(DROP_GOLD_MIN_PER_LEVEL, DROP_GOLD_MAX_PER_LEVEL)
     const potions = Math.random() < DROP_POTION_CHANCE ? 1 : 0
-    drop.value = { gold, potions }
+    const xp = enemy.xpReward
+    drop.value = { gold, potions, xp }
 
+    player.tickBoosts()
+    player.addXp(xp)
     player.addGold(gold)
     if (potions > 0) player.addItem('health-potion', potions)
   }
