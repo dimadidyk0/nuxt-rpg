@@ -1,8 +1,11 @@
-export type ItemId = 'health-potion' | 'shield'
+export type ItemId = 'health-potion' | 'shield' | 'sword' | 'clover' | 'immortality-potion'
 
-export interface DefenseBoost {
+export type BoostType = 'attack' | 'defense' | 'gold' | 'immortality'
+
+export interface ItemBoost {
+  type: BoostType
   amount: number
-  levels: number
+  duration: number
 }
 
 export interface Item {
@@ -12,8 +15,11 @@ export interface Item {
   description: string
   price: number
   heal?: number
-  defenseBoost?: DefenseBoost
+  boost?: ItemBoost
 }
+
+export const LEVEL_BOOSTS: BoostType[] = ['attack', 'defense', 'gold']
+export const ATTACK_BOOSTS: BoostType[] = ['immortality']
 
 export const ITEMS: Record<ItemId, Item> = {
   'health-potion': {
@@ -30,9 +36,46 @@ export const ITEMS: Record<ItemId, Item> = {
     image: '/assets/images/items/shield.png',
     description: '+2 DEF for 5 dungeon levels',
     price: 50,
-    defenseBoost: {
+    boost: {
+      type: 'defense',
       amount: 2,
-      levels: 5
+      duration: 5
+    }
+  },
+  sword: {
+    id: 'sword',
+    name: 'Sword',
+    image: '/assets/images/items/sword.svg',
+    description: '+5 ATK for 5 dungeon levels',
+    price: 50,
+    boost: {
+      type: 'attack',
+      amount: 5,
+      duration: 5
+    }
+  },
+  clover: {
+    id: 'clover',
+    name: 'Four-leaf clover',
+    image: '/assets/images/items/clover.svg',
+    description: 'x2 gold for 5 dungeon levels',
+    price: 60,
+    boost: {
+      type: 'gold',
+      amount: 2,
+      duration: 5
+    }
+  },
+  'immortality-potion': {
+    id: 'immortality-potion',
+    name: 'Immortality potion',
+    image: '/assets/images/items/immortality-potion.svg',
+    description: 'No damage from the next 10 enemy attacks',
+    price: 200,
+    boost: {
+      type: 'immortality',
+      amount: 1,
+      duration: 10
     }
   }
 }

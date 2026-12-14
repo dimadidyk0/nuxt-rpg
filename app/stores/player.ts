@@ -1,4 +1,4 @@
-import { ITEMS, type ItemId } from '~/constants/items'
+import { ATTACK_BOOSTS, ITEMS, LEVEL_BOOSTS, type BoostType, type ItemId } from '~/constants/items'
 import {
   ATTACK_PER_LEVEL,
   BASE_ATTACK,
@@ -15,6 +15,11 @@ import {
   XP_THRESHOLDS,
   type PerkId
 } from '~/constants/progression'
+
+export interface ActiveBoost {
+  amount: number
+  remaining: number
+}
 
 export type PlayerPhase = 'alive' | 'dead' | 'respawned'
 
@@ -59,7 +64,7 @@ export const usePlayerStore = defineStore(
     const level = ref(initialState.level)
     const perks = ref(initialState.perks)
     const phase = ref<PlayerPhase>('alive')
-    const defenseBoost = ref<{ amount: number; remainingLevels: number } | null>(null)
+    const boosts = ref<Partial<Record<BoostType, ActiveBoost>>>({})
 
     const isDead = computed(() => phase.value !== 'alive')
 
@@ -68,13 +73,17 @@ export const usePlayerStore = defineStore(
         Object.values(perks.value).filter((perk) => perk === 'defense').length * PERK_DEFENSE_BONUS
     )
 
-    const attack = computed(() => BASE_ATTACK + level.value * ATTACK_PER_LEVEL)
+    const attack = computed(
+      () => BASE_ATTACK + level.value * ATTACK_PER_LEVEL + (boosts.value.attack?.amount ?? 0)
+    )
+    const goldMultiplier = computed(() => boosts.value.gold?.amount ?? 1)
+    const isImmortal = computed(() => Boolean(boosts.value.immortality))
     const defense = computed(
       () =>
         BASE_DEFENSE +
         level.value * DEFENSE_PER_LEVEL +
         perkDefense.value +
-        (defenseBoost.value?.amount ?? 0)
+        (boosts.value.defense?.amount ?? 0)
     )
 
     const isMaxLevel = computed(() => level.value >= MAX_LEVEL)
@@ -105,6 +114,11 @@ export const usePlayerStore = defineStore(
       health.value.current = Math.min(health.value.max, health.value.current)
     }
     function takeDamage(rawDamage: number) {
+      if (isImmortal.value) {
+        tickBoosts(ATTACK_BOOSTS)
+        return
+      }
+
       const damage = Math.round((rawDamage * DEFENSE_SCALE) / (DEFENSE_SCALE + defense.value))
 
       changeHealth(-Math.max(1, damage))
@@ -158,18 +172,21 @@ export const usePlayerStore = defineStore(
 
       return true
     }
-    function useShield() {
-      const boost = ITEMS.shield.defenseBoost
-      if (!boost || isDead.value || defenseBoost.value) return
-      if (!removeItem('shield')) return
+    function useBoostItem(id: ItemId) {
+      const boost = ITEMS[id].boost
+      if (!boost || isDead.value || boosts.value[boost.type]) return
+      if (!removeItem(id)) return
 
-      defenseBoost.value = { amount: boost.amount, remainingLevels: boost.levels }
+      boosts.value[boost.type] = { amount: boost.amount, remaining: boost.duration }
     }
-    function tickBoosts() {
-      if (!defenseBoost.value) return
+    function tickBoosts(types: BoostType[] = LEVEL_BOOSTS) {
+      for (const type of types) {
+        const boost = boosts.value[type]
+        if (!boost) continue
 
-      defenseBoost.value.remainingLevels--
-      if (defenseBoost.value.remainingLevels <= 0) defenseBoost.value = null
+        boost.remaining--
+        if (boost.remaining <= 0) boosts.value[type] = undefined
+      }
     }
     function drinkPotion() {
       if (isDead.value || health.value.current >= health.value.max) return
@@ -189,7 +206,7 @@ export const usePlayerStore = defineStore(
       xp.value = state.xp
       level.value = state.level
       perks.value = state.perks
-      defenseBoost.value = null
+      boosts.value = {}
     }
 
     //
@@ -238,8 +255,10 @@ export const usePlayerStore = defineStore(
       removeItem,
       drinkPotion,
       buyItem,
-      defenseBoost,
-      useShield,
+      boosts,
+      goldMultiplier,
+      isImmortal,
+      useBoostItem,
       tickBoosts,
       //
       //

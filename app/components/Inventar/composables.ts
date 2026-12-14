@@ -28,7 +28,7 @@ export function useInventory() {
 
   function useItem(item: Item) {
     if (item.id === 'health-potion') player.drinkPotion()
-    if (item.id === 'shield') player.useShield()
+    if (item.boost) player.useBoostItem(item.id)
   }
 
   return { slots, getItemTitle, useItem }

@@ -2,7 +2,7 @@
 import { usePlayerStore } from '~/stores/player'
 
 const player = usePlayerStore()
-const { level, xp, attack, defense, defenseBoost, isMaxLevel, currentLevelXp, nextLevelXp } =
+const { level, xp, attack, defense, boosts, isMaxLevel, currentLevelXp, nextLevelXp } =
   storeToRefs(player)
 
 const progress = computed(() => {
@@ -25,16 +25,39 @@ const xpLabel = computed(() => (isMaxLevel.value ? 'MAX' : `${xp.value}/${nextLe
       {{ xpLabel }}
     </div>
 
-    <div class="stat attack">ATK {{ attack }}</div>
+    <div class="stat attack">
+      ATK {{ attack }}
+      <span
+        v-if="boosts.attack"
+        class="boost"
+        :title="`+${boosts.attack.amount} ATK for ${boosts.attack.remaining} more levels`"
+      >
+        +{{ boosts.attack.amount }}·{{ boosts.attack.remaining }}
+      </span>
+    </div>
     <div class="stat defense">
       DEF {{ defense }}
       <span
-        v-if="defenseBoost"
+        v-if="boosts.defense"
         class="boost"
-        :title="`+${defenseBoost.amount} DEF for ${defenseBoost.remainingLevels} more levels`"
+        :title="`+${boosts.defense.amount} DEF for ${boosts.defense.remaining} more levels`"
       >
-        +{{ defenseBoost.amount }}·{{ defenseBoost.remainingLevels }}
+        +{{ boosts.defense.amount }}·{{ boosts.defense.remaining }}
       </span>
+    </div>
+    <div
+      v-if="boosts.gold"
+      class="boost gold"
+      :title="`x${boosts.gold.amount} gold for ${boosts.gold.remaining} more levels`"
+    >
+      x{{ boosts.gold.amount }} gold·{{ boosts.gold.remaining }}
+    </div>
+    <div
+      v-if="boosts.immortality"
+      class="boost immortal"
+      :title="`Immune to the next ${boosts.immortality.remaining} enemy attacks`"
+    >
+      Immortal·{{ boosts.immortality.remaining }}
     </div>
   </div>
 </template>
@@ -73,6 +96,16 @@ const xpLabel = computed(() => (isMaxLevel.value ? 'MAX' : `${xp.value}/${nextLe
 
 .defense {
   color: var(--color-sky-blue);
+}
+
+.boost.gold {
+  color: var(--color-black);
+  background: var(--color-sand-gold);
+}
+
+.boost.immortal {
+  color: var(--color-black);
+  background: var(--color-light-violet);
 }
 
 .boost {

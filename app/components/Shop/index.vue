@@ -63,6 +63,8 @@ const { items, purchases, buy } = useShop()
 
 .list {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 16px;
   margin: 0;
   padding: 0;

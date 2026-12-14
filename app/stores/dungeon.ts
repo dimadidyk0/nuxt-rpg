@@ -58,8 +58,9 @@ export const useDungeonStore = defineStore('dungeon', () => {
   function rollGold(minPerLevel: number, maxPerLevel: number): number {
     const min = minPerLevel * level.value
     const max = maxPerLevel * level.value
+    const gold = min + Math.floor(Math.random() * (max - min + 1))
 
-    return min + Math.floor(Math.random() * (max - min + 1))
+    return Math.round(gold * player.goldMultiplier)
   }
 
   function collectDrop() {
