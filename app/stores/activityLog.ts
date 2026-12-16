@@ -8,7 +8,13 @@ export const LOG_EVENT_TYPES = [
   'enemy-defeated',
   'item-found',
   'searched',
-  'item-bought'
+  'item-bought',
+  'item-used',
+  'boost-expired',
+  'gear-broken',
+  'item-shattered',
+  'potions-blocked',
+  'debuffs-cleared'
 ] as const
 
 export type LogEvent =
@@ -19,9 +25,15 @@ export type LogEvent =
   | { type: 'respawned' }
   | { type: 'level-up'; level: number }
   | { type: 'enemy-defeated'; enemy: string; xp: number }
-  | { type: 'item-found'; item: string }
+  | { type: 'item-found'; item: string; quantity: number }
   | { type: 'item-bought'; item: string; price: number; total: number }
-  | { type: 'searched'; enemy: string; result: 'gold' | 'trap' | 'nothing' }
+  | { type: 'item-used'; item: string }
+  | { type: 'boost-expired'; item: string }
+  | { type: 'gear-broken'; enemy: string; item: string }
+  | { type: 'item-shattered'; enemy: string; item: string }
+  | { type: 'potions-blocked'; enemy: string; turns: number }
+  | { type: 'debuffs-cleared' }
+  | { type: 'searched'; enemy: string; result: 'gold' | 'items' | 'trap' | 'nothing' }
 
 export type LogEntry = LogEvent & {
   id: number

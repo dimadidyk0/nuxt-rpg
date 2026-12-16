@@ -1,24 +1,35 @@
 import { ATTACK_BOOSTS, ITEMS, LEVEL_BOOSTS, type BoostType, type ItemId } from '~/constants/items'
 import {
   ATTACK_PER_LEVEL,
+  ATTACK_ROLL_MAX,
+  ATTACK_ROLL_POWER,
   BASE_ATTACK,
+  BASE_CRIT_CHANCE,
   BASE_DEFENSE,
   BASE_MAX_HEALTH,
+  combinePerkEffects,
+  CRIT_DAMAGE_MULTIPLIER,
   DEFENSE_PER_LEVEL,
   DEFENSE_SCALE,
   HEALTH_PER_LEVEL,
+  isPerkId,
   MAX_LEVEL,
   PERK_CHOICES,
-  PERK_DEFENSE_BONUS,
   PERK_LEVELS,
-  PERK_MAX_HEALTH_BONUS,
+  PERKS,
   XP_THRESHOLDS,
   type PerkId
 } from '~/constants/progression'
 
 export interface ActiveBoost {
+  item: ItemId
   amount: number
   remaining: number
+}
+
+export interface AttackRoll {
+  damage: number
+  isCrit: boolean
 }
 
 export type PlayerPhase = 'alive' | 'dead' | 'respawned'
@@ -44,7 +55,7 @@ function createInitialState(): PlayerState {
     gold: 30,
     inventory: {
       shield: 2,
-      'health-potion': 10
+      'health-potion': 5
     },
     xp: 0,
     level: 0,
@@ -65,25 +76,26 @@ export const usePlayerStore = defineStore(
     const perks = ref(initialState.perks)
     const phase = ref<PlayerPhase>('alive')
     const boosts = ref<Partial<Record<BoostType, ActiveBoost>>>({})
+    const potionBlock = ref(0)
 
     const isDead = computed(() => phase.value !== 'alive')
 
-    const perkDefense = computed(
-      () =>
-        Object.values(perks.value).filter((perk) => perk === 'defense').length * PERK_DEFENSE_BONUS
+    const perkEffects = computed(() =>
+      combinePerkEffects(Object.values(perks.value).filter(isPerkId))
     )
 
     const attack = computed(
-      () => BASE_ATTACK + level.value * ATTACK_PER_LEVEL + (boosts.value.attack?.amount ?? 0)
+      () => BASE_ATTACK + level.value * ATTACK_PER_LEVEL + perkEffects.value.attack
+    )
+    const damageBonus = computed(() => boosts.value.attack?.amount ?? 0)
+    const damageReduction = computed(() => boosts.value.defense?.amount ?? 0)
+    const critChance = computed(() =>
+      Math.min(1, BASE_CRIT_CHANCE * perkEffects.value.critChanceMultiplier)
     )
     const goldMultiplier = computed(() => boosts.value.gold?.amount ?? 1)
     const isImmortal = computed(() => Boolean(boosts.value.immortality))
     const defense = computed(
-      () =>
-        BASE_DEFENSE +
-        level.value * DEFENSE_PER_LEVEL +
-        perkDefense.value +
-        (boosts.value.defense?.amount ?? 0)
+      () => BASE_DEFENSE + level.value * DEFENSE_PER_LEVEL + perkEffects.value.defense
     )
 
     const isMaxLevel = computed(() => level.value >= MAX_LEVEL)
@@ -113,15 +125,30 @@ export const usePlayerStore = defineStore(
       if (amount > 0) health.value.current += amount
       health.value.current = Math.min(health.value.max, health.value.current)
     }
+    function rest() {
+      if (isDead.value) return
+
+      health.value.current = health.value.max
+    }
     function takeDamage(rawDamage: number) {
       if (isImmortal.value) {
         tickBoosts(ATTACK_BOOSTS)
         return
       }
 
-      const damage = Math.round((rawDamage * DEFENSE_SCALE) / (DEFENSE_SCALE + defense.value))
+      const reduced = rawDamage * (1 - damageReduction.value)
+      const damage = Math.round((reduced * DEFENSE_SCALE) / (DEFENSE_SCALE + defense.value))
 
       changeHealth(-Math.max(1, damage))
+    }
+
+    function rollAttack(): AttackRoll {
+      const base = Math.ceil(Math.random() * ATTACK_ROLL_MAX) * ATTACK_ROLL_POWER + attack.value
+      const isCrit = Math.random() < critChance.value
+
+      const damage = Math.round(base * (1 + damageBonus.value))
+
+      return { damage: isCrit ? damage * CRIT_DAMAGE_MULTIPLIER : damage, isCrit }
     }
 
     //
@@ -147,7 +174,8 @@ export const usePlayerStore = defineStore(
 
       perks.value[perkLevel] = perkId
 
-      if (perkId === 'max-health') changeMaxHealth(PERK_MAX_HEALTH_BONUS)
+      const { maxHealth } = PERKS[perkId].effect
+      if (maxHealth) changeMaxHealth(maxHealth)
     }
 
     //
@@ -177,7 +205,13 @@ export const usePlayerStore = defineStore(
       if (!boost || isDead.value || boosts.value[boost.type]) return
       if (!removeItem(id)) return
 
-      boosts.value[boost.type] = { amount: boost.amount, remaining: boost.duration }
+      const bonus = LEVEL_BOOSTS.includes(boost.type) ? perkEffects.value.boostDuration : 0
+
+      boosts.value[boost.type] = {
+        item: id,
+        amount: boost.amount,
+        remaining: boost.duration + bonus
+      }
     }
     function tickBoosts(types: BoostType[] = LEVEL_BOOSTS) {
       for (const type of types) {
@@ -188,11 +222,43 @@ export const usePlayerStore = defineStore(
         if (boost.remaining <= 0) boosts.value[type] = undefined
       }
     }
+    function breakBoost(types: BoostType[]): ItemId | null {
+      const active = types.filter((type) => boosts.value[type]?.item)
+      const type = active[Math.floor(Math.random() * active.length)]
+      if (!type) return null
+
+      const item = boosts.value[type]!.item
+      boosts.value[type] = undefined
+
+      return item
+    }
+    function shatterItem(): ItemId | null {
+      const broken = breakBoost(Object.keys(boosts.value) as BoostType[])
+      if (broken) return broken
+
+      const owned = (Object.keys(inventory.value) as ItemId[]).filter(
+        (id) => (inventory.value[id] ?? 0) > 0
+      )
+      const item = owned[Math.floor(Math.random() * owned.length)]
+      if (!item || !removeItem(item)) return null
+
+      return item
+    }
+    function blockPotions(turns: number) {
+      potionBlock.value = Math.max(potionBlock.value, turns)
+    }
+    function clearDebuffs() {
+      potionBlock.value = 0
+    }
+    function tickPotionBlock() {
+      potionBlock.value = Math.max(0, potionBlock.value - 1)
+    }
     function drinkPotion() {
-      if (isDead.value || health.value.current >= health.value.max) return
+      if (isDead.value || potionBlock.value > 0) return
+      if (health.value.current >= health.value.max) return
       if (!removeItem('health-potion')) return
 
-      changeHealth(ITEMS['health-potion'].heal ?? 0)
+      changeHealth((ITEMS['health-potion'].heal ?? 0) * perkEffects.value.potionMultiplier)
     }
 
     //
@@ -207,6 +273,7 @@ export const usePlayerStore = defineStore(
       level.value = state.level
       perks.value = state.perks
       boosts.value = {}
+      potionBlock.value = 0
     }
 
     //
@@ -237,12 +304,18 @@ export const usePlayerStore = defineStore(
       changeHealth,
       changeMaxHealth,
       takeDamage,
+      rest,
       //
       xp,
       level,
       perks,
+      perkEffects,
       attack,
       defense,
+      critChance,
+      damageBonus,
+      damageReduction,
+      rollAttack,
       isMaxLevel,
       currentLevelXp,
       nextLevelXp,
@@ -260,6 +333,12 @@ export const usePlayerStore = defineStore(
       isImmortal,
       useBoostItem,
       tickBoosts,
+      breakBoost,
+      shatterItem,
+      potionBlock,
+      blockPotions,
+      tickPotionBlock,
+      clearDebuffs,
       //
       //
       phase,
@@ -272,7 +351,16 @@ export const usePlayerStore = defineStore(
   {
     persist: {
       storage: piniaPluginPersistedstate.localStorage(),
-      omit: ['phase']
+      omit: ['phase'],
+      afterHydrate: ({ store }) => {
+        store.perks = Object.fromEntries(
+          Object.entries(store.perks as Record<string, unknown>).filter(([, id]) => isPerkId(id))
+        )
+
+        for (const type of ['attack', 'defense'] as const) {
+          if ((store.boosts[type]?.amount ?? 0) >= 1) store.boosts[type] = undefined
+        }
+      }
     }
   }
 )

@@ -1,7 +1,7 @@
 import type { Router } from 'vue-router'
 import { ITEMS, type ItemId } from '~/constants/items'
 import { useActivityLogStore } from '~/stores/activityLog'
-import { useDungeonStore } from '~/stores/dungeon'
+import { useDungeonStore, type LootItem } from '~/stores/dungeon'
 import { useEnemyStore } from '~/stores/enemy'
 import { usePlayerStore } from '~/stores/player'
 
@@ -12,22 +12,44 @@ type EnemyStore = ReturnType<typeof useEnemyStore>
 
 const DUNGEON_PATH = '/dungeon'
 
+const SILENT_BOOST_ACTIONS: string[] = ['respawn', 'breakBoost', 'shatterItem']
+
+function getActiveBoostItems(player: PlayerStore): ItemId[] {
+  return Object.values(player.boosts).flatMap((boost) => (boost?.item ? [boost.item] : []))
+}
+
+function logBoostChanges(before: ItemId[], player: PlayerStore, log: ActivityLogStore) {
+  const after = getActiveBoostItems(player)
+
+  for (const item of after) {
+    if (!before.includes(item)) log.add({ type: 'item-used', item: ITEMS[item].name })
+  }
+  for (const item of before) {
+    if (!after.includes(item)) log.add({ type: 'boost-expired', item: ITEMS[item].name })
+  }
+}
+
 export function logPlayerActions(player: PlayerStore, log: ActivityLogStore) {
   return player.$onAction(({ name, args, after }) => {
     const before = {
       health: player.health.current,
       gold: player.gold,
       phase: player.phase,
-      level: player.level
+      level: player.level,
+      potionBlock: player.potionBlock,
+      boosts: getActiveBoostItems(player)
     }
 
     after(() => {
+      if (!SILENT_BOOST_ACTIONS.includes(name)) logBoostChanges(before.boosts, player, log)
+
       const healthDelta = player.health.current - before.health
       const goldDelta = player.gold - before.gold
       const phaseChanged = player.phase !== before.phase
 
       switch (name) {
         case 'changeHealth':
+        case 'rest':
         case 'drinkPotion':
         case 'takeDamage':
         case 'choosePerk':
@@ -56,6 +78,9 @@ export function logPlayerActions(player: PlayerStore, log: ActivityLogStore) {
         case 'addXp':
           if (player.level !== before.level) log.add({ type: 'level-up', level: player.level })
           break
+        case 'clearDebuffs':
+          if (before.potionBlock > 0) log.add({ type: 'debuffs-cleared' })
+          break
         case 'die':
           if (phaseChanged) log.add({ type: 'died' })
           break
@@ -67,6 +92,12 @@ export function logPlayerActions(player: PlayerStore, log: ActivityLogStore) {
   })
 }
 
+function logItems(items: LootItem[], log: ActivityLogStore) {
+  for (const { item, quantity } of items) {
+    log.add({ type: 'item-found', item: ITEMS[item].name, quantity })
+  }
+}
+
 export function logDungeonEvents(dungeon: DungeonStore, enemy: EnemyStore, log: ActivityLogStore) {
   const stopDrop = watch(
     () => dungeon.drop,
@@ -74,7 +105,7 @@ export function logDungeonEvents(dungeon: DungeonStore, enemy: EnemyStore, log: 
       if (!drop) return
 
       log.add({ type: 'enemy-defeated', enemy: enemy.info.name, xp: drop.xp })
-      if (drop.potions > 0) log.add({ type: 'item-found', item: ITEMS['health-potion'].name })
+      logItems(drop.items, log)
     },
     { flush: 'sync' }
   )
@@ -85,6 +116,25 @@ export function logDungeonEvents(dungeon: DungeonStore, enemy: EnemyStore, log: 
       if (!search) return
 
       log.add({ type: 'searched', enemy: enemy.info.name, result: search.type })
+      if (search.type === 'items') logItems(search.items, log)
+    },
+    { flush: 'sync' }
+  )
+
+  const stopDebuff = watch(
+    () => dungeon.debuff,
+    (debuff) => {
+      if (!debuff) return
+
+      switch (debuff.type) {
+        case 'gear-broken':
+        case 'item-shattered':
+          log.add({ type: debuff.type, enemy: debuff.enemy, item: ITEMS[debuff.item].name })
+          break
+        case 'potions-blocked':
+          log.add({ type: debuff.type, enemy: debuff.enemy, turns: debuff.turns })
+          break
+      }
     },
     { flush: 'sync' }
   )
@@ -92,6 +142,7 @@ export function logDungeonEvents(dungeon: DungeonStore, enemy: EnemyStore, log: 
   return () => {
     stopDrop()
     stopSearch()
+    stopDebuff()
   }
 }
 

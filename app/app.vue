@@ -1,13 +1,21 @@
+<script setup lang="ts">
+const route = useRoute()
+const isInDungeon = computed(() => route.path === '/dungeon')
+</script>
+
 <template>
   <DamageEffect>
     <div class="app">
       <header class="header">
         <ClientOnly>
           <Gold />
-          <PlayerStats />
+          <PlayerLevel class="player-level" />
         </ClientOnly>
 
-        <MapButton />
+        <MapButton
+          class="map"
+          :disabled="isInDungeon"
+        />
       </header>
 
       <main class="main">
@@ -22,6 +30,7 @@
         <ClientOnly>
           <Health />
           <Inventar />
+          <PlayerStats />
         </ClientOnly>
       </footer>
     </div>
@@ -44,9 +53,21 @@
   border-bottom: 2px solid var(--color-indigo);
   background: var(--color-dark-purple);
   margin-top: 0;
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
   padding: 20px;
   justify-content: space-between;
+  display: flex;
+}
+
+.player-level {
+  justify-self: center;
+}
+
+.map {
+  grid-column: 3;
+  justify-self: end;
 }
 
 .main {
@@ -61,6 +82,7 @@
 .footer {
   margin-top: auto;
   display: flex;
+  align-items: center;
   padding: 20px;
   border-top: 2px solid var(--color-indigo);
   background: var(--color-dark-purple);

@@ -34,11 +34,11 @@ export const ITEMS: Record<ItemId, Item> = {
     id: 'shield',
     name: 'Shield',
     image: '/assets/images/items/shield.png',
-    description: '+2 DEF for 5 dungeon levels',
+    description: '-40% damage taken for 5 dungeon levels',
     price: 50,
     boost: {
       type: 'defense',
-      amount: 2,
+      amount: 0.4,
       duration: 5
     }
   },
@@ -46,11 +46,11 @@ export const ITEMS: Record<ItemId, Item> = {
     id: 'sword',
     name: 'Sword',
     image: '/assets/images/items/sword.svg',
-    description: '+5 ATK for 5 dungeon levels',
+    description: '+40% damage for 5 dungeon levels',
     price: 50,
     boost: {
       type: 'attack',
-      amount: 5,
+      amount: 0.4,
       duration: 5
     }
   },

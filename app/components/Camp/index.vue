@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { useCampGreeting } from './composables'
+import { useCampArrival, useCampGreeting, useCampRest } from './composables'
+
+useCampArrival()
 
 const { greeting } = useCampGreeting()
+const { canRest, rest } = useCampRest()
 </script>
 
 <template>
@@ -10,6 +13,17 @@ const { greeting } = useCampGreeting()
     <p class="greeting">{{ greeting }}</p>
 
     <CampFire class="fire" />
+
+    <ClientOnly>
+      <button
+        type="button"
+        class="action rest"
+        :disabled="!canRest"
+        @click="rest"
+      >
+        Rest by the fire
+      </button>
+    </ClientOnly>
 
     <nav class="actions">
       <NuxtLink
@@ -84,6 +98,18 @@ const { greeting } = useCampGreeting()
 .dungeon {
   border: 2px solid var(--color-bright-red);
   background: var(--color-crimson);
+}
+
+.rest {
+  border: 2px solid var(--color-grass-green);
+  background: var(--color-forest-green);
+
+  &[disabled] {
+    opacity: 0.5;
+    cursor: default;
+    filter: none;
+    scale: 1;
+  }
 }
 
 .shop {

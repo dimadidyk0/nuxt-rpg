@@ -28,6 +28,7 @@ const themeSettings = computed(() => ({
 .root {
   position: relative;
   display: flex;
+  height: 100%;
 }
 
 .health {

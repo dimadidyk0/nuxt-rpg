@@ -1,3 +1,26 @@
+import type { BoostType, ItemId } from '~/constants/items'
+
+export interface LootEntry {
+  item: ItemId
+  chance: number
+}
+
+export type EnemyAbilityType = 'break-gear' | 'block-potions' | 'shatter-item'
+
+export interface EnemyAbility {
+  type: EnemyAbilityType
+  baseChance: number
+  chancePerLevel: number
+  maxChance: number
+}
+
+export const BREAKABLE_BOOSTS: BoostType[] = ['defense', 'attack']
+export const POTION_BLOCK_TURNS = 3
+
+export function getAbilityChance(ability: EnemyAbility, level: number): number {
+  return Math.min(ability.maxChance, ability.baseChance + ability.chancePerLevel * (level - 1))
+}
+
 export type EnemyId = 'skeleton' | 'shadow' | 'demon' | 'dark-knight'
 
 export interface Enemy {
@@ -12,6 +35,8 @@ export interface Enemy {
   damagePerLevel: number
   baseXp: number
   xpPerLevel: number
+  loot: LootEntry[]
+  abilities: EnemyAbility[]
 }
 
 export const ENEMIES: Record<EnemyId, Enemy> = {
@@ -23,10 +48,15 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
     isBoss: false,
     baseHealth: 100,
     healthPerLevel: 10,
-    baseDamage: 5,
-    damagePerLevel: 1,
+    baseDamage: 8,
+    damagePerLevel: 2,
     baseXp: 30,
-    xpPerLevel: 10
+    xpPerLevel: 10,
+    loot: [
+      { item: 'health-potion', chance: 0.35 },
+      { item: 'shield', chance: 0.1 }
+    ],
+    abilities: [{ type: 'break-gear', baseChance: 0.15, chancePerLevel: 0.01, maxChance: 0.4 }]
   },
   shadow: {
     id: 'shadow',
@@ -36,10 +66,16 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
     isBoss: false,
     baseHealth: 140,
     healthPerLevel: 12,
-    baseDamage: 8,
-    damagePerLevel: 1,
+    baseDamage: 12,
+    damagePerLevel: 2,
     baseXp: 50,
-    xpPerLevel: 12
+    xpPerLevel: 12,
+    loot: [
+      { item: 'health-potion', chance: 0.3 },
+      { item: 'clover', chance: 0.1 },
+      { item: 'sword', chance: 0.1 }
+    ],
+    abilities: [{ type: 'block-potions', baseChance: 0.2, chancePerLevel: 0.01, maxChance: 0.5 }]
   },
   demon: {
     id: 'demon',
@@ -49,10 +85,16 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
     isBoss: false,
     baseHealth: 200,
     healthPerLevel: 15,
-    baseDamage: 12,
-    damagePerLevel: 2,
+    baseDamage: 16,
+    damagePerLevel: 3,
     baseXp: 80,
-    xpPerLevel: 15
+    xpPerLevel: 15,
+    loot: [
+      { item: 'health-potion', chance: 0.3 },
+      { item: 'clover', chance: 0.15 },
+      { item: 'immortality-potion', chance: 0.05 }
+    ],
+    abilities: [{ type: 'shatter-item', baseChance: 0.1, chancePerLevel: 0.01, maxChance: 0.35 }]
   },
   'dark-knight': {
     id: 'dark-knight',
@@ -62,10 +104,16 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
     isBoss: true,
     baseHealth: 600,
     healthPerLevel: 20,
-    baseDamage: 25,
-    damagePerLevel: 2,
+    baseDamage: 35,
+    damagePerLevel: 3,
     baseXp: 500,
-    xpPerLevel: 0
+    xpPerLevel: 0,
+    loot: [],
+    abilities: [
+      { type: 'break-gear', baseChance: 0.3, chancePerLevel: 0.01, maxChance: 0.6 },
+      { type: 'block-potions', baseChance: 0.3, chancePerLevel: 0.01, maxChance: 0.6 },
+      { type: 'shatter-item', baseChance: 0.25, chancePerLevel: 0.01, maxChance: 0.5 }
+    ]
   }
 }
 

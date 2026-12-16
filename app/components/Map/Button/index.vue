@@ -1,4 +1,6 @@
 <script setup lang="ts">
+defineProps<{ disabled?: boolean }>()
+
 const isOpen = ref(false)
 const openModal = () => (isOpen.value = true)
 const closeModal = () => (isOpen.value = false)
@@ -7,7 +9,9 @@ const closeModal = () => (isOpen.value = false)
 <template>
   <div class="root">
     <button
+      type="button"
       class="button"
+      :disabled="disabled"
       @click="openModal"
     >
       Map 📍
@@ -34,5 +38,10 @@ const closeModal = () => (isOpen.value = false)
   font-size: 18px;
   padding: 8px 16px;
   outline: none;
+
+  &[disabled] {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
 }
 </style>

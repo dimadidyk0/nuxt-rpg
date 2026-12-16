@@ -1,8 +1,8 @@
 import { ITEMS } from '~/constants/items'
-import { useDungeonStore } from '~/stores/dungeon'
+import { useDungeonStore, type LootItem } from '~/stores/dungeon'
 import { POPUP_OFFSETS_PX, POPUP_STAGGER_MS } from './constants'
 
-export type PopupKind = 'xp' | 'gold' | 'item' | 'trap' | 'nothing'
+export type PopupKind = 'xp' | 'gold' | 'item' | 'trap' | 'nothing' | 'crit' | 'debuff'
 
 export interface PopupContent {
   kind: PopupKind
@@ -33,6 +33,14 @@ export function useDungeonPopups() {
     })
   }
 
+  function toItemPopups(items: LootItem[]): PopupContent[] {
+    return items.map(({ item, quantity }) => ({
+      kind: 'item',
+      text: `+${quantity}`,
+      image: ITEMS[item].image
+    }))
+  }
+
   function remove(id: number) {
     popups.value = popups.value.filter((popup) => popup.id !== id)
   }
@@ -42,20 +50,11 @@ export function useDungeonPopups() {
     (drop) => {
       if (!drop) return
 
-      const contents: PopupContent[] = [
+      show([
         { kind: 'xp', text: `+${drop.xp} XP` },
-        { kind: 'gold', text: `+${drop.gold} gold` }
-      ]
-
-      if (drop.potions > 0) {
-        contents.push({
-          kind: 'item',
-          text: `+${drop.potions}`,
-          image: ITEMS['health-potion'].image
-        })
-      }
-
-      show(contents)
+        { kind: 'gold', text: `+${drop.gold} gold` },
+        ...toItemPopups(drop.items)
+      ])
     }
   )
 
@@ -68,11 +67,40 @@ export function useDungeonPopups() {
         case 'gold':
           show([{ kind: 'gold', text: `+${search.gold} gold` }])
           break
+        case 'items':
+          show(toItemPopups(search.items))
+          break
         case 'trap':
           show([{ kind: 'trap', text: 'BOOM!' }])
           break
         case 'nothing':
           show([{ kind: 'nothing', text: 'Nothing...' }])
+          break
+      }
+    }
+  )
+
+  watch(
+    () => dungeon.hit,
+    (hit) => {
+      if (hit?.isCrit) show([{ kind: 'crit', text: `CRIT! -${hit.damage}` }])
+    }
+  )
+
+  watch(
+    () => dungeon.debuff,
+    (debuff) => {
+      if (!debuff) return
+
+      switch (debuff.type) {
+        case 'gear-broken':
+          show([{ kind: 'debuff', text: 'Broken!', image: ITEMS[debuff.item].image }])
+          break
+        case 'item-shattered':
+          show([{ kind: 'debuff', text: 'Shattered!', image: ITEMS[debuff.item].image }])
+          break
+        case 'potions-blocked':
+          show([{ kind: 'debuff', text: 'Cursed!', image: ITEMS['health-potion'].image }])
           break
       }
     }

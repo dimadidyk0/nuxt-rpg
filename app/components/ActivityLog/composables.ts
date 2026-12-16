@@ -18,10 +18,12 @@ function formatTime(time: number): string {
   return new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 }
 
-function formatSearch(enemy: string, result: 'gold' | 'trap' | 'nothing'): string {
+function formatSearch(enemy: string, result: 'gold' | 'items' | 'trap' | 'nothing'): string {
   switch (result) {
     case 'gold':
       return 'You found gold on the body'
+    case 'items':
+      return 'You found something on the body'
     case 'trap':
       return `The ${enemy} exploded!`
     case 'nothing':
@@ -46,9 +48,21 @@ export function formatLogEvent(event: LogEvent): string {
     case 'enemy-defeated':
       return `${event.enemy} defeated! +${event.xp} XP`
     case 'item-found':
-      return `Found ${event.item}`
+      return event.quantity > 1 ? `Found ${event.item} x${event.quantity}` : `Found ${event.item}`
     case 'item-bought':
       return `Bought ${event.item} -${event.price} gold (${event.total})`
+    case 'item-used':
+      return `Used ${event.item}`
+    case 'boost-expired':
+      return `${event.item} wore off`
+    case 'gear-broken':
+      return `${event.enemy} broke your ${event.item}!`
+    case 'item-shattered':
+      return `${event.enemy} shattered your ${event.item}!`
+    case 'potions-blocked':
+      return `${event.enemy} cursed you: no potions for ${event.turns} turns`
+    case 'debuffs-cleared':
+      return 'The fire lifted your curses'
     case 'searched':
       return formatSearch(event.enemy, event.result)
   }
@@ -74,8 +88,27 @@ export function getLogCategory(event: LogEvent): LogCategory {
       return 'heal'
     case 'item-bought':
       return 'gold'
+    case 'item-used':
+      return 'heal'
+    case 'boost-expired':
+      return 'system'
+    case 'debuffs-cleared':
+      return 'heal'
+    case 'gear-broken':
+    case 'item-shattered':
+    case 'potions-blocked':
+      return 'damage'
     case 'searched':
-      return event.result === 'trap' ? 'damage' : event.result === 'gold' ? 'gold' : 'system'
+      switch (event.result) {
+        case 'trap':
+          return 'damage'
+        case 'gold':
+          return 'gold'
+        case 'items':
+          return 'heal'
+        case 'nothing':
+          return 'system'
+      }
   }
 }
 

@@ -69,6 +69,26 @@ const { popups, remove } = useDungeonPopups()
   color: var(--color-gray-lilac);
 }
 
+.crit {
+  top: 25%;
+  font-size: 24px;
+  color: var(--color-golden-orange);
+  text-shadow:
+    3px 3px 0 var(--color-black),
+    0 0 10px var(--color-bright-red);
+  animation: boom 0.9s ease-out both;
+}
+
+.debuff {
+  top: 45%;
+  font-size: 22px;
+  color: var(--color-light-violet);
+  text-shadow:
+    3px 3px 0 var(--color-black),
+    0 0 10px var(--color-crimson);
+  animation: boom 1.4s ease-out both;
+}
+
 .trap {
   top: 40%;
   font-size: 32px;

@@ -7,7 +7,6 @@ const turns = ref(1)
 
 const store = useEnemyStore()
 const dungeon = useDungeonStore()
-const player = usePlayerStore()
 const { health, isDead, info } = storeToRefs(store)
 const { level, isSearched, canGoDeeper } = storeToRefs(dungeon)
 
@@ -19,10 +18,8 @@ function handleAttackClick() {
   if (isDead.value) return
 
   isAtacked.value = true
-  const power = 5
-  const damage = Math.ceil(Math.random() * 10) * power + player.attack
+  dungeon.attackEnemy()
 
-  store.changeHealth(-damage)
   if (!isDead.value) turns.value--
 
   setTimeout(() => {
@@ -38,7 +35,7 @@ function handleGoDeeperClick() {
 watch(turns, (curr) => {
   if (curr <= 0) {
     setTimeout(() => {
-      if (!isDead.value) player.takeDamage(store.damage)
+      dungeon.enemyAttack()
       turns.value++
     }, 400)
   }
