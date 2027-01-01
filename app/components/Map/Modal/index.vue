@@ -7,7 +7,7 @@ const props = withDefaults(defineProps<Props>(), {
   open: false
 })
 const emit = defineEmits<{
-  (e: 'close'): void
+  close: []
 }>()
 
 const menuList = [
@@ -36,6 +36,7 @@ const menuList = [
         <p class="title">Where should I go...</p>
 
         <button
+          type="button"
           class="pixel-borders pixel-borders--3 close"
           @click="emit('close')"
         >

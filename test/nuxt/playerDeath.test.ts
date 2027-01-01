@@ -23,44 +23,56 @@ async function mountDeathWatcher() {
   return death
 }
 
-describe('player store save', () => {
+describe('player store training', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
   })
 
-  it('restores the initial state when nothing was saved', () => {
+  it('raises attack and defense and charges gold', () => {
     const player = usePlayerStore()
+    player.addGold(1000)
 
-    player.changeHealth(-40)
-    player.addGold(50)
-    player.loadLastSave()
+    expect(player.train('attack')).toBe(true)
+    expect(player.train('defense')).toBe(true)
 
-    expect(player.health).toEqual({ current: 100, max: 100 })
-    expect(player.gold).toBe(30)
+    expect(player.attack).toBe(1)
+    expect(player.defense).toBe(1)
+    expect(player.gold).toBe(1030 - 40 - 40)
   })
 
-  it('restores the state from the last save', () => {
+  it('raises max health and heals by the same amount', () => {
     const player = usePlayerStore()
-
-    player.changeHealth(-20)
-    player.addGold(10)
-    player.save()
-
+    player.addGold(100)
     player.changeHealth(-50)
-    player.removeGold(40)
-    player.loadLastSave()
 
-    expect(player.health).toEqual({ current: 80, max: 100 })
-    expect(player.gold).toBe(40)
+    player.train('health')
+
+    expect(player.health).toEqual({ current: 60, max: 110 })
   })
 
-  it('is not changed by edits made after saving', () => {
+  it('gets more expensive with every purchase', () => {
+    const player = usePlayerStore()
+    player.addGold(1000)
+
+    expect(player.trainingCost('attack')).toBe(40)
+    player.train('attack')
+    expect(player.trainingCost('attack')).toBe(60)
+    player.train('attack')
+    expect(player.trainingCost('attack')).toBe(80)
+  })
+
+  it('refuses without enough gold or when dead', () => {
     const player = usePlayerStore()
 
-    player.save()
-    player.changeHealth(-30)
+    expect(player.train('attack')).toBe(false)
+    expect(player.gold).toBe(30)
 
-    expect(player.lastSave.health.current).toBe(100)
+    player.addGold(1000)
+    player.changeHealth(-1000)
+    player.die()
+
+    expect(player.train('attack')).toBe(false)
+    expect(player.training.attack).toBe(0)
   })
 })
 
@@ -95,18 +107,36 @@ describe('player store phase', () => {
     expect(player.isDead).toBe(false)
   })
 
-  it('loads the last save on respawn', () => {
+  it('starts a new run on respawn', () => {
     const player = usePlayerStore()
-    player.addGold(20)
-    player.save()
     player.addGold(100)
+    player.train('attack')
     player.changeHealth(-1000)
 
     player.die()
     player.respawn()
 
     expect(player.health).toEqual({ current: 100, max: 100 })
-    expect(player.gold).toBe(50)
+    expect(player.gold).toBe(30)
+    expect(player.training.attack).toBe(0)
+  })
+
+  it('does not share state between runs', () => {
+    const player = usePlayerStore()
+
+    for (let run = 0; run < 2; run++) {
+      player.changeHealth(-1000)
+      player.die()
+      player.respawn()
+      player.revive()
+      player.changeHealth(-30)
+    }
+
+    player.changeHealth(-1000)
+    player.die()
+    player.respawn()
+
+    expect(player.health).toEqual({ current: 100, max: 100 })
   })
 
   it('ignores transitions in the wrong phase', () => {
@@ -134,7 +164,6 @@ describe('usePlayerDeath', () => {
     player.$patch({
       health: { current: 100, max: 100 },
       gold: 30,
-      lastSave: { health: { current: 100, max: 100 }, gold: 30 },
       phase: 'alive'
     })
     navigateToMock.mockClear()

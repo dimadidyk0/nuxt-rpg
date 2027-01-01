@@ -9,11 +9,21 @@ const { attack, defense, critChance, damageBonus, damageReduction } = storeToRef
   <div class="stats">
     <div class="stat attack">
       ATK {{ attack }}
-      <span v-if="damageBonus" class="bonus"> +{{ Math.round(damageBonus * 100) }}% </span>
+      <span
+        v-if="damageBonus"
+        class="bonus"
+      >
+        +{{ Math.round(damageBonus * 100) }}%
+      </span>
     </div>
     <div class="stat defense">
       DEF {{ defense }}
-      <span v-if="damageReduction" class="bonus"> +{{ Math.round(damageReduction * 100) }}% </span>
+      <span
+        v-if="damageReduction"
+        class="bonus"
+      >
+        +{{ Math.round(damageReduction * 100) }}%
+      </span>
     </div>
     <div class="stat crit">CRIT {{ Math.round(critChance * 100) }}%</div>
   </div>
