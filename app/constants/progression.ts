@@ -33,6 +33,54 @@ export const BASE_DEFENSE = 0
 export const DEFENSE_PER_LEVEL = 1
 export const DEFENSE_SCALE = 10
 
+export type TrainingStat = 'attack' | 'defense' | 'health'
+
+export interface Training {
+  stat: TrainingStat
+  name: string
+  label: string
+  gain: number
+  baseCost: number
+  costStep: number
+}
+
+// One training gives the same bonus as one player level; the price grows with every purchase,
+// keeping pace with gold income (~10 gold per kill per dungeon level)
+export const TRAININGS: Record<TrainingStat, Training> = {
+  attack: {
+    stat: 'attack',
+    name: 'Weapon drills',
+    label: 'ATK',
+    gain: ATTACK_PER_LEVEL,
+    baseCost: 40,
+    costStep: 20
+  },
+  defense: {
+    stat: 'defense',
+    name: 'Shield practice',
+    label: 'DEF',
+    gain: DEFENSE_PER_LEVEL,
+    baseCost: 40,
+    costStep: 20
+  },
+  health: {
+    stat: 'health',
+    name: 'Endurance run',
+    label: 'HP',
+    gain: HEALTH_PER_LEVEL,
+    baseCost: 30,
+    costStep: 15
+  }
+}
+
+export const TRAINING_STATS = Object.keys(TRAININGS) as TrainingStat[]
+
+export function getTrainingCost(stat: TrainingStat, timesTrained: number): number {
+  const { baseCost, costStep } = TRAININGS[stat]
+
+  return baseCost + costStep * timesTrained
+}
+
 export interface PerkEffects {
   attack: number
   defense: number

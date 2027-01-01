@@ -23,6 +23,8 @@ const { canRest, rest } = useCampRest()
       >
         Rest by the fire
       </button>
+
+      <CampTraining />
     </ClientOnly>
 
     <nav class="actions">

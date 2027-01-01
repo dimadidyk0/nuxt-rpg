@@ -11,14 +11,17 @@ import {
   CRIT_DAMAGE_MULTIPLIER,
   DEFENSE_PER_LEVEL,
   DEFENSE_SCALE,
+  getTrainingCost,
   HEALTH_PER_LEVEL,
   isPerkId,
   MAX_LEVEL,
   PERK_CHOICES,
   PERK_LEVELS,
   PERKS,
+  TRAININGS,
   XP_THRESHOLDS,
-  type PerkId
+  type PerkId,
+  type TrainingStat
 } from '~/constants/progression'
 
 export interface ActiveBoost {
@@ -44,6 +47,7 @@ interface PlayerState {
   xp: number
   level: number
   perks: Partial<Record<number, PerkId>>
+  training: Record<TrainingStat, number>
 }
 
 function createInitialState(): PlayerState {
@@ -59,7 +63,8 @@ function createInitialState(): PlayerState {
     },
     xp: 0,
     level: 0,
-    perks: {}
+    perks: {},
+    training: { attack: 0, defense: 0, health: 0 }
   }
 }
 
@@ -74,6 +79,7 @@ export const usePlayerStore = defineStore(
     const xp = ref(initialState.xp)
     const level = ref(initialState.level)
     const perks = ref(initialState.perks)
+    const training = ref(initialState.training)
     const phase = ref<PlayerPhase>('alive')
     const boosts = ref<Partial<Record<BoostType, ActiveBoost>>>({})
     const potionBlock = ref(0)
@@ -85,7 +91,11 @@ export const usePlayerStore = defineStore(
     )
 
     const attack = computed(
-      () => BASE_ATTACK + level.value * ATTACK_PER_LEVEL + perkEffects.value.attack
+      () =>
+        BASE_ATTACK +
+        level.value * ATTACK_PER_LEVEL +
+        perkEffects.value.attack +
+        training.value.attack * TRAININGS.attack.gain
     )
     const damageBonus = computed(() => boosts.value.attack?.amount ?? 0)
     const damageReduction = computed(() => boosts.value.defense?.amount ?? 0)
@@ -95,7 +105,11 @@ export const usePlayerStore = defineStore(
     const goldMultiplier = computed(() => boosts.value.gold?.amount ?? 1)
     const isImmortal = computed(() => Boolean(boosts.value.immortality))
     const defense = computed(
-      () => BASE_DEFENSE + level.value * DEFENSE_PER_LEVEL + perkEffects.value.defense
+      () =>
+        BASE_DEFENSE +
+        level.value * DEFENSE_PER_LEVEL +
+        perkEffects.value.defense +
+        training.value.defense * TRAININGS.defense.gain
     )
 
     const isMaxLevel = computed(() => level.value >= MAX_LEVEL)
@@ -176,6 +190,23 @@ export const usePlayerStore = defineStore(
 
       const { maxHealth } = PERKS[perkId].effect
       if (maxHealth) changeMaxHealth(maxHealth)
+    }
+
+    //
+
+    function trainingCost(stat: TrainingStat): number {
+      return getTrainingCost(stat, training.value[stat])
+    }
+    function train(stat: TrainingStat): boolean {
+      const cost = trainingCost(stat)
+      if (isDead.value || gold.value < cost) return false
+
+      gold.value -= cost
+      training.value[stat]++
+
+      if (stat === 'health') changeMaxHealth(TRAININGS.health.gain)
+
+      return true
     }
 
     //
@@ -272,6 +303,7 @@ export const usePlayerStore = defineStore(
       xp.value = state.xp
       level.value = state.level
       perks.value = state.perks
+      training.value = state.training
       boosts.value = {}
       potionBlock.value = 0
     }
@@ -322,6 +354,9 @@ export const usePlayerStore = defineStore(
       pendingPerkLevels,
       addXp,
       choosePerk,
+      training,
+      trainingCost,
+      train,
       //
       inventory,
       addItem,
@@ -353,6 +388,8 @@ export const usePlayerStore = defineStore(
       storage: piniaPluginPersistedstate.localStorage(),
       omit: ['phase'],
       afterHydrate: ({ store }) => {
+        store.training = { ...createInitialState().training, ...store.training }
+
         store.perks = Object.fromEntries(
           Object.entries(store.perks as Record<string, unknown>).filter(([, id]) => isPerkId(id))
         )
